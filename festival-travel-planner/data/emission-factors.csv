@@ -1,0 +1,6 @@
+mode,value,unit,source,url
+car,170,g CO2e per vehicle-km,HSL Journey Planner emissions calculator,https://www.hsl.fi/en/hsl/electric-buses/environmental-performance-in-figures
+train,7,g CO2e per passenger-km (electric train; Nordic countries),Visit Finland: Low carbon accessibility to Finland (2024); Travel and Climate method,https://www.businessfinland.fi/4ac257/globalassets/visitfinland.fi/vf-julkaisut/2024/low-carbon-accessibility-to-finland.pdf
+coach,30,g CO2e per passenger-km,Visit Finland: Low carbon accessibility to Finland (2024); Travel and Climate method,https://www.businessfinland.fi/4ac257/globalassets/visitfinland.fi/vf-julkaisut/2024/low-carbon-accessibility-to-finland.pdf
+plane,133,g CO2e per passenger-km (economy; includes high-altitude effects),Visit Finland: Low carbon accessibility to Finland (2024); Travel and Climate method,https://www.businessfinland.fi/4ac257/globalassets/visitfinland.fi/vf-julkaisut/2024/low-carbon-accessibility-to-finland.pdf
+local,21,g CO2 per passenger-km (Helsinki public transport average),Sitra,https://www.sitra.fi/?p=132651

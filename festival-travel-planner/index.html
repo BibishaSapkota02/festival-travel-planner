@@ -1,0 +1,499 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Festival travel and business planner</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bricolage+Grotesque:wght@600;700&family=DM+Sans:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* Layout idea: a tabbed planner. Inputs in their own tabs, results as tiles, stacked bars and tables. */
+:root{--bg:#f3f6f4;--surface:#fff;--ink:#13241d;--muted:#5a6b63;--line:#d5dfd9;--accent:#0f7a5c;--accent-soft:#dff1ea;--warm:#b8661a;--warm-soft:#fbead7;
+--c-car:#c9731a;--c-train:#0f7a5c;--c-coach:#3a6fb5;--c-plane:#b23a48;--c-local:#7b8a3a;
+--f-display:'Bricolage Grotesque','Segoe UI',system-ui,sans-serif;--f-body:'DM Sans','Segoe UI',system-ui,sans-serif;color-scheme:light}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]){--bg:#0d1915;--surface:#15241e;--ink:#e5efe9;--muted:#9bb0a6;--line:#284036;--accent:#4fcf9e;--accent-soft:#16382c;--warm:#f0a257;--warm-soft:#3a2a17;--c-car:#f0a257;--c-train:#4fcf9e;--c-coach:#7aa7e6;--c-plane:#e07583;--c-local:#bccb6a;color-scheme:dark}}
+:root[data-theme="dark"]{--bg:#0d1915;--surface:#15241e;--ink:#e5efe9;--muted:#9bb0a6;--line:#284036;--accent:#4fcf9e;--accent-soft:#16382c;--warm:#f0a257;--warm-soft:#3a2a17;--c-car:#f0a257;--c-train:#4fcf9e;--c-coach:#7aa7e6;--c-plane:#e07583;--c-local:#bccb6a;color-scheme:dark}
+*{box-sizing:border-box}
+body{margin:0;background:var(--bg);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.5}
+h1,h2,h3{font-family:var(--f-display);text-wrap:balance;margin:0}
+a{color:var(--accent)}
+button:focus-visible,input:focus-visible,summary:focus-visible,a:focus-visible{outline:3px solid var(--accent);outline-offset:2px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.wrap{max-width:980px;margin:0 auto;padding:24px 16px 56px;display:flex;flex-direction:column;gap:18px}
+.top{display:flex;flex-direction:column;gap:8px}
+.tag{align-self:flex-start;font-size:12px;font-weight:700;letter-spacing:.06em;text-transform:uppercase;background:var(--warm-soft);color:var(--warm);padding:4px 10px;border-radius:999px}
+.top h1{font-size:clamp(26px,5vw,38px);line-height:1.1}
+.lead{color:var(--muted);max-width:68ch;margin:0}
+.tabs{display:flex;gap:6px;overflow-x:auto;border-bottom:1px solid var(--line);padding-bottom:0}
+.tabs button{font:inherit;font-weight:500;color:var(--muted);background:none;border:0;border-bottom:3px solid transparent;padding:10px 12px;cursor:pointer;white-space:nowrap}
+.tabs button[aria-selected="true"]{color:var(--ink);border-bottom-color:var(--accent);font-weight:700}
+</style>
+<main class="wrap">
+  <header class="top">
+    <span class="tag">Prototype, version 2</span>
+    <h1>Festival travel and business planner</h1>
+    <p class="lead">Most of a festival's climate impact comes from how visitors travel to it. This tool estimates that impact for a three-day summer festival and tests what a festival business can do about it, and at what cost. Values marked <b>Sample</b> are made-up starting points; emission values come from public sources.</p>
+  </header>
+
+  <nav class="tabs" role="tablist" aria-label="Sections">
+    <button role="tab" data-tab="overview" aria-selected="true">Overview</button>
+    <button role="tab" data-tab="visitors">Visitors and travel</button>
+    <button role="tab" data-tab="measures">Measures</button>
+    <button role="tab" data-tab="business">Business case</button>
+    <button role="tab" data-tab="calculator">Visitor calculator</button>
+    <button role="tab" data-tab="method">Method and sources</button>
+  </nav>
+
+<style>
+.panel{display:flex;flex-direction:column;gap:16px}
+.panel[hidden]{display:none}
+.card{background:var(--surface);border:1px solid var(--line);border-radius:14px;padding:18px;display:flex;flex-direction:column;gap:12px;min-width:0}
+.card h2{font-size:20px}
+.card h3{font-size:16px}
+.hint{color:var(--muted);font-size:14px;margin:0}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px}
+.kpi{background:var(--surface);border:1px solid var(--line);border-radius:12px;padding:14px 16px;display:flex;flex-direction:column;gap:2px}
+.kpi span{font-size:13px;color:var(--muted)}
+.kpi strong{font-family:var(--f-display);font-size:26px;font-variant-numeric:tabular-nums;line-height:1.15}
+.kpi em{font-style:normal;font-size:13px;font-weight:700}
+.good{color:var(--accent)} .bad{color:var(--warm)}
+.stack{display:flex;flex-direction:column;gap:10px}
+.srow{display:grid;grid-template-columns:110px 1fr;gap:10px;align-items:center}
+.srow b{font-size:14px}
+.sbar{display:flex;height:26px;border-radius:6px;overflow:hidden;background:var(--bg);border:1px solid var(--line)}
+.sbar i{display:block;height:100%;transition:width .3s}
+.sval{grid-column:2;font-size:13px;color:var(--muted);font-variant-numeric:tabular-nums;margin-top:-6px}
+.legend{display:flex;flex-wrap:wrap;gap:12px;font-size:13px;color:var(--muted)}
+.legend span{display:inline-flex;align-items:center;gap:6px}
+.legend i{width:12px;height:12px;border-radius:3px;display:inline-block}
+.two{display:grid;grid-template-columns:repeat(auto-fit,minmax(300px,1fr));gap:16px}
+.rbar{display:flex;flex-direction:column;gap:4px}
+.rtop{display:flex;justify-content:space-between;gap:8px;font-size:14px;flex-wrap:wrap}
+.rtop span{color:var(--muted);font-variant-numeric:tabular-nums}
+.bars2{display:flex;flex-direction:column;gap:3px}
+.b{height:9px;border-radius:999px;background:var(--line)}
+.b.s{background:var(--accent)}
+.insight{background:var(--accent-soft);border-radius:12px;padding:12px 14px;margin:0}
+</style>
+  <section class="panel" id="p-overview" role="tabpanel">
+    <div class="kpis" id="kpis"></div>
+    <div class="card">
+      <h2>Travel emissions by mode</h2>
+      <p class="hint">All visitors, return trip, tonnes of CO2e. The bars use the same scale, so the shorter "With measures" bar shows the saving.</p>
+      <div class="stack" id="stack"></div>
+      <div class="legend" id="legend"></div>
+    </div>
+    <div class="two">
+      <div class="card">
+        <h2>Where the emissions come from</h2>
+        <p class="hint">Grey: today. Green: with measures.</p>
+        <div class="stack" id="regionBars"></div>
+      </div>
+      <div class="card">
+        <h2>What this means</h2>
+        <p class="insight" id="insight1"></p>
+        <p class="insight" id="insight2"></p>
+        <p class="insight" id="insight3"></p>
+      </div>
+    </div>
+  </section>
+
+<style>
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(180px,1fr));gap:14px}
+.field{display:flex;flex-direction:column;gap:5px;min-width:0}
+.field label{font-size:14px;font-weight:500}
+.field small{color:var(--muted);font-size:12px}
+input[type=number]{font:inherit;color:var(--ink);background:var(--bg);border:1px solid var(--line);border-radius:8px;padding:9px 11px;width:100%;min-width:0;font-variant-numeric:tabular-nums}
+.s{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--warm);background:var(--warm-soft);padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:1px}
+.src{display:inline-block;font-size:11px;font-weight:700;letter-spacing:.04em;text-transform:uppercase;color:var(--accent);background:var(--accent-soft);padding:1px 6px;border-radius:999px;margin-left:4px;vertical-align:1px}
+.tw{overflow-x:auto}
+table{width:100%;border-collapse:collapse;font-size:14px}
+th,td{text-align:left;padding:8px 6px;border-bottom:1px solid var(--line);vertical-align:middle}
+th{color:var(--muted);font-weight:500}
+td.n,th.n{text-align:right;font-variant-numeric:tabular-nums}
+td input[type=number]{max-width:110px}
+.warn{color:var(--warm);font-size:14px;font-weight:500;margin:0}
+</style>
+  <section class="panel" id="p-visitors" role="tabpanel" hidden>
+    <div class="card">
+      <h2>The festival</h2>
+      <div class="grid">
+        <div class="field"><label for="visitors">Visitors (different people) <span class="s">Sample</span></label><input id="visitors" type="number" min="0" step="500" value="20000"><small>Each visitor makes one return trip.</small></div>
+        <div class="field"><label for="days">Festival days <span class="s">Sample</span></label><input id="days" type="number" min="1" max="7" step="1" value="3"></div>
+        <div class="field"><label for="ticketPrice">Festival ticket (€) <span class="s">Sample</span></label><input id="ticketPrice" type="number" min="0" step="1" value="149"><small>Used to compare costs per visitor.</small></div>
+        <div class="field"><label for="occ">People per car today <span class="s">Sample</span></label><input id="occ" type="number" min="1" max="7" step="0.1" value="2.4"><small>Festival cars are often shared.</small></div>
+      </div>
+    </div>
+    <div class="card">
+      <h2>Where visitors come from</h2>
+      <p class="hint">Distances are approximate road distances to a festival near Tampere. Check them on a map if you use another location.</p>
+      <div class="tw">
+        <table>
+          <thead><tr><th>Home region</th><th class="n">Share of visitors (%) <span class="s">Sample</span></th><th class="n">Distance, one way (km)</th><th class="n">Visitors</th></tr></thead>
+          <tbody>
+            <tr><td>Helsinki region</td><td class="n"><input id="s0" data-name="Helsinki region" type="number" min="0" step="1" value="35" aria-label="Helsinki region share"></td><td class="n"><input id="d0" type="number" min="0" step="5" value="180" aria-label="Helsinki region distance"></td><td class="n" id="v0"></td></tr>
+            <tr><td>Local (Tampere area)</td><td class="n"><input id="s1" data-name="Local (Tampere area)" type="number" min="0" step="1" value="25" aria-label="Local share"></td><td class="n"><input id="d1" type="number" min="0" step="1" value="10" aria-label="Local distance"></td><td class="n" id="v1"></td></tr>
+            <tr><td>Turku region</td><td class="n"><input id="s2" data-name="Turku region" type="number" min="0" step="1" value="10" aria-label="Turku region share"></td><td class="n"><input id="d2" type="number" min="0" step="5" value="165" aria-label="Turku region distance"></td><td class="n" id="v2"></td></tr>
+            <tr><td>Jyväskylä region</td><td class="n"><input id="s3" data-name="Jyväskylä region" type="number" min="0" step="1" value="10" aria-label="Jyväskylä region share"></td><td class="n"><input id="d3" type="number" min="0" step="5" value="150" aria-label="Jyväskylä region distance"></td><td class="n" id="v3"></td></tr>
+            <tr><td>Oulu region</td><td class="n"><input id="s4" data-name="Oulu region" type="number" min="0" step="1" value="8" aria-label="Oulu region share"></td><td class="n"><input id="d4" type="number" min="0" step="5" value="490" aria-label="Oulu region distance"></td><td class="n" id="v4"></td></tr>
+            <tr><td>Rest of Finland</td><td class="n"><input id="s5" data-name="Rest of Finland" type="number" min="0" step="1" value="12" aria-label="Rest of Finland share"></td><td class="n"><input id="d5" type="number" min="0" step="5" value="300" aria-label="Rest of Finland distance"></td><td class="n" id="v5"></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="warn" id="shareWarn"></p>
+    </div>
+    <div class="card">
+      <h2>How visitors travel today</h2>
+      <p class="hint">Visitors who live under 30 km away: 70% local transport, walking or cycling and 30% car. Visitors 400 km or more away: some fly. Everyone else uses the split below.</p>
+      <div class="grid">
+        <div class="field"><label for="baseCar">Car (%) <span class="s">Sample</span></label><input id="baseCar" type="number" min="0" step="1" value="55"></div>
+        <div class="field"><label for="baseTrain">Train (%) <span class="s">Sample</span></label><input id="baseTrain" type="number" min="0" step="1" value="30"></div>
+        <div class="field"><label for="baseCoach">Coach (%) <span class="s">Sample</span></label><input id="baseCoach" type="number" min="0" step="1" value="15"></div>
+        <div class="field"><label for="planeShare">Fly, if 400 km or more (%) <span class="s">Sample</span></label><input id="planeShare" type="number" min="0" max="100" step="1" value="25"></div>
+      </div>
+    </div>
+  </section>
+
+<style>
+.measure{border:1px solid var(--line);border-radius:12px;padding:14px;display:flex;flex-direction:column;gap:10px}
+.mhead{display:flex;align-items:center;gap:10px;flex-wrap:wrap}
+.mhead input{width:20px;height:20px;accent-color:var(--accent)}
+.mhead label{font-family:var(--f-display);font-weight:700;font-size:17px}
+.mres{font-size:14px;color:var(--muted);font-variant-numeric:tabular-nums}
+.measure.off{opacity:.6}
+</style>
+  <section class="panel" id="p-measures" role="tabpanel" hidden>
+    <p class="hint">Turn measures on or off and change their settings. All results update at once.</p>
+    <div class="card">
+      <div class="measure" id="box-train">
+        <div class="mhead"><input id="mTrain" type="checkbox" checked><label for="mTrain">Train ticket discount with the rail operator</label></div>
+        <p class="hint">The festival pays part of every train ticket. Some car drivers switch to the train.</p>
+        <div class="grid">
+          <div class="field"><label for="disc">Discount (%) <span class="s">Sample</span></label><input id="disc" type="number" min="0" max="100" step="5" value="20"></div>
+          <div class="field"><label for="resp">Car users who switch, per 10% discount (percentage points) <span class="s">Sample</span></label><input id="resp" type="number" min="0" step="0.5" value="2"><small>An assumption. Real data would come from a visitor survey.</small></div>
+          <div class="field"><label for="trainTicket">Average train ticket, one way (€) <span class="s">Sample</span></label><input id="trainTicket" type="number" min="0" step="1" value="25"></div>
+        </div>
+        <p class="mres" id="r-train"></p>
+      </div>
+      <div class="measure" id="box-shuttle">
+        <div class="mhead"><input id="mShuttle" type="checkbox" checked><label for="mShuttle">Festival shuttle coaches</label></div>
+        <p class="hint">Coaches from big cities to the festival and back. Passengers would otherwise come by car.</p>
+        <div class="grid">
+          <div class="field"><label for="coaches">Coaches per day <span class="s">Sample</span></label><input id="coaches" type="number" min="0" step="1" value="8"><small>50 seats each, one return trip per day.</small></div>
+          <div class="field"><label for="coachOcc">Seats filled (%) <span class="s">Sample</span></label><input id="coachOcc" type="number" min="0" max="100" step="5" value="80"></div>
+          <div class="field"><label for="coachCost">Cost per coach per day (€) <span class="s">Sample</span></label><input id="coachCost" type="number" min="0" step="50" value="1200"></div>
+          <div class="field"><label for="fare">Shuttle fare, return (€) <span class="s">Sample</span></label><input id="fare" type="number" min="0" step="1" value="15"></div>
+        </div>
+        <p class="mres" id="r-shuttle"></p>
+      </div>
+      <div class="measure" id="box-carpool">
+        <div class="mhead"><input id="mCarpool" type="checkbox" checked><label for="mCarpool">Carpool reward</label></div>
+        <p class="hint">Cars with 3 or more people get a reward, for example free parking. Cars that join carry about 3.5 people.</p>
+        <div class="grid">
+          <div class="field"><label for="part">Cars that join (%) <span class="s">Sample</span></label><input id="part" type="number" min="0" max="100" step="5" value="30"></div>
+          <div class="field"><label for="reward">Reward per car (€) <span class="s">Sample</span></label><input id="reward" type="number" min="0" step="1" value="10"></div>
+        </div>
+        <p class="mres" id="r-carpool"></p>
+      </div>
+      <div class="measure" id="box-green">
+        <div class="mhead"><input id="mGreen" type="checkbox" checked><label for="mGreen">Green ticket add-on</label></div>
+        <p class="hint">Visitors can add a small fee to their ticket. The money pays for the measures above. It does not cut emissions by itself.</p>
+        <div class="grid">
+          <div class="field"><label for="adopt">Visitors who add it (%) <span class="s">Sample</span></label><input id="adopt" type="number" min="0" max="100" step="5" value="25"></div>
+          <div class="field"><label for="addon">Add-on price (€) <span class="s">Sample</span></label><input id="addon" type="number" min="0" step="0.5" value="3"></div>
+        </div>
+        <p class="mres" id="r-green"></p>
+      </div>
+    </div>
+  </section>
+
+<style>
+.copyrow{display:flex;gap:10px;align-items:center;flex-wrap:wrap}
+.btn{font:inherit;font-weight:700;color:#fff;background:var(--accent);border:0;border-radius:10px;padding:10px 16px;cursor:pointer}
+:root[data-theme="dark"] .btn{color:#0d1915}
+@media (prefers-color-scheme:dark){:root:not([data-theme="light"]) .btn{color:#0d1915}}
+.pill{display:inline-block;font-size:12px;font-weight:700;padding:2px 8px;border-radius:999px}
+.p-best{background:var(--accent-soft);color:var(--accent)}
+.p-mid{background:var(--bg);color:var(--muted);border:1px solid var(--line)}
+.p-fund{background:var(--warm-soft);color:var(--warm)}
+tfoot td{font-weight:700}
+</style>
+  <section class="panel" id="p-business" role="tabpanel" hidden>
+    <div class="kpis" id="bkpis"></div>
+    <div class="card">
+      <h2>Which measure gives the most CO2 cut per euro?</h2>
+      <p class="hint">Each measure tested alone against today. A lower cost per tonne is better. A negative cost means the measure earns more than it costs.</p>
+      <div class="tw"><table id="mtable"></table></div>
+    </div>
+    <div class="card">
+      <h2>Budget for the chosen measures</h2>
+      <div class="tw"><table id="budget"></table></div>
+      <p class="insight" id="breakeven"></p>
+    </div>
+    <div class="card">
+      <h2>Summary to share</h2>
+      <p class="hint">Copy a short text summary of the current plan, for a report or an email.</p>
+      <div class="copyrow"><button class="btn" id="copyBtn" type="button">Copy summary</button><span class="hint" id="copyMsg" role="status"></span></div>
+    </div>
+  </section>
+
+<style>
+.check{display:flex;align-items:center;gap:10px;font-weight:500}
+.check input{width:18px;height:18px;accent-color:var(--accent)}
+.rows{display:flex;flex-direction:column;gap:12px}
+.row{display:flex;flex-direction:column;gap:5px}
+.rowtop{display:flex;justify-content:space-between;gap:10px;flex-wrap:wrap}
+.rowtop span{color:var(--muted);font-size:14px;font-variant-numeric:tabular-nums}
+.bar{height:12px;background:var(--bg);border:1px solid var(--line);border-radius:999px;overflow:hidden}
+.bar i{display:block;height:100%;border-radius:999px;transition:width .3s}
+</style>
+  <section class="panel" id="p-calculator" role="tabpanel" hidden>
+    <div class="card">
+      <h2>One visitor's trip</h2>
+      <p class="hint">For visitors: compare CO2 and cost per person before choosing how to travel.</p>
+      <div class="grid">
+        <div class="field"><label for="cDist">Distance, one way (km) <span class="s">Sample</span></label><input id="cDist" type="number" min="0" step="5" value="180"></div>
+        <div class="field"><label for="cPeople">People in the car</label><input id="cPeople" type="number" min="1" max="8" step="1" value="2"></div>
+        <div class="field"><label for="cCons">Fuel use (l/100 km) <span class="s">Sample</span></label><input id="cCons" type="number" min="0" step="0.1" value="6.5"></div>
+        <div class="field"><label for="cFuel">Fuel price (€/l) <span class="s">Sample</span></label><input id="cFuel" type="number" min="0" step="0.01" value="1.90"></div>
+        <div class="field"><label for="cTrain">Train ticket, one way (€) <span class="s">Sample</span></label><input id="cTrain" type="number" min="0" step="1" value="25"></div>
+        <div class="field"><label for="cBus">Coach ticket, one way (€) <span class="s">Sample</span></label><input id="cBus" type="number" min="0" step="1" value="18"></div>
+        <div class="field"><label for="cPlane">Flight, one way (€) <span class="s">Sample</span></label><input id="cPlane" type="number" min="0" step="1" value="90"></div>
+      </div>
+      <label class="check"><input id="cRound" type="checkbox" checked> Return trip</label>
+    </div>
+    <div class="card">
+      <h2>Result per person</h2>
+      <div class="rows" id="cRows"></div>
+      <p class="insight" id="cInsight"></p>
+    </div>
+  </section>
+
+<style>
+.list{margin:0;padding-left:20px;display:flex;flex-direction:column;gap:6px}
+code{background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:1px 6px;font-size:14px}
+</style>
+  <section class="panel" id="p-method" role="tabpanel" hidden>
+    <div class="card">
+      <h2>How the tool calculates</h2>
+      <ol class="list">
+        <li>Visitors per region = total visitors × region share.</li>
+        <li>Each region's visitors are split between car, train, coach, plane and local transport, using the rules in "Visitors and travel".</li>
+        <li>Car emissions = people × return distance ÷ people per car × 170 g. Other modes = people × return distance × the value per passenger-km.</li>
+        <li>Measures change the split: the train discount moves car users to the train, shuttles move car users from 30–399 km away to coaches, and carpooling raises people per car.</li>
+        <li>Cost per tonne = (measure cost − measure revenue) ÷ tonnes of CO2e saved.</li>
+      </ol>
+    </div>
+    <div class="card">
+      <h2>Emission values</h2>
+      <div class="tw"><table>
+        <thead><tr><th>Mode</th><th>Value</th><th>Source</th></tr></thead>
+        <tbody>
+          <tr><td>Car</td><td>170 g CO2e per vehicle-km</td><td><a href="https://www.hsl.fi/en/hsl/electric-buses/environmental-performance-in-figures">HSL, Journey Planner emissions calculator</a> <span class="src">Source</span></td></tr>
+          <tr><td>Train</td><td>7 g CO2e per passenger-km (electric, Nordic)</td><td rowspan="3"><a href="https://www.businessfinland.fi/4ac257/globalassets/visitfinland.fi/vf-julkaisut/2024/low-carbon-accessibility-to-finland.pdf">Visit Finland, Low carbon accessibility to Finland (2024)</a>, based on Travel and Climate's method <span class="src">Source</span></td></tr>
+          <tr><td>Coach</td><td>30 g CO2e per passenger-km</td></tr>
+          <tr><td>Plane</td><td>133 g CO2e per passenger-km (economy, includes high-altitude effects)</td></tr>
+          <tr><td>Local transport</td><td>21 g CO2 per passenger-km (Helsinki public transport average)</td><td><a href="https://www.sitra.fi/?p=132651">Sitra</a> <span class="src">Source</span></td></tr>
+        </tbody>
+      </table></div>
+    </div>
+    <div class="card">
+      <h2>Limits of this prototype</h2>
+      <ul class="list">
+        <li>Visitor numbers, regions, travel shares, prices, costs and how people react to measures are sample values. A real plan needs a visitor survey and real quotes from rail and coach companies.</li>
+        <li>The "switch per 10% discount" value is an assumption, not a measured result.</li>
+        <li>Walking and cycling are counted with the local transport value, so local emissions are a little too high.</li>
+        <li>Shuttle coaches use the average coach value per passenger. Emptier coaches would cause more CO2 per person.</li>
+        <li>Flights do not include travel to and from the airport. The same road distance is used for every mode.</li>
+        <li>Only travel is counted, not food, energy or waste at the festival.</li>
+      </ul>
+    </div>
+    <div class="card">
+      <h2>Why this project</h2>
+      <p class="hint">Built after a bachelor's thesis on what motivates young Finnish visitors to travel to summer music festivals. The aim was to connect tourism research with business decisions: what a festival can do to cut travel emissions, and what it costs.</p>
+    </div>
+  </section>
+</main>
+
+<script>
+const F={car:170,train:7,coach:30,plane:133,local:21};
+const MODES=['car','train','coach','plane','local'];
+const LBL={car:'Car',train:'Train',coach:'Coach',plane:'Plane',local:'Local transport'};
+const $=id=>document.getElementById(id);
+const num=(id,d)=>{const v=parseFloat($(id).value);return isFinite(v)&&v>=0?v:d};
+const fmt=(n,d=0)=>(isFinite(n)?n:0).toLocaleString('en-GB',{minimumFractionDigits:d,maximumFractionDigits:d});
+const eur=n=>(n<0?'−':'')+fmt(Math.abs(n))+' €';
+const ALL={train:true,shuttle:true,carpool:true,green:true};
+const NONE={train:false,shuttle:false,carpool:false,green:false};
+
+function readInputs(){
+  return {
+    V:num('visitors',0),days:Math.max(1,Math.round(num('days',1))),ticket:num('ticketPrice',0),
+    occ:Math.max(1,num('occ',2.4)),plane:Math.min(num('planeShare',0),100)/100,
+    base:{car:num('baseCar',0),train:num('baseTrain',0),coach:num('baseCoach',0)},
+    regions:[0,1,2,3,4,5].map(i=>({name:$('s'+i).dataset.name,share:num('s'+i,0),dist:num('d'+i,0)})),
+    disc:Math.min(num('disc',0),100),resp:num('resp',0),trainTicket:num('trainTicket',0),
+    coaches:num('coaches',0),coachOcc:Math.min(num('coachOcc',0),100),coachCost:num('coachCost',0),fare:num('fare',0),
+    part:Math.min(num('part',0),100),reward:num('reward',0),
+    adopt:Math.min(num('adopt',0),100),addon:num('addon',0),
+    on:{train:$('mTrain').checked,shuttle:$('mShuttle').checked,carpool:$('mCarpool').checked,green:$('mGreen').checked}
+  };
+}
+
+function calc(I,on){
+  const shareSum=I.regions.reduce((a,r)=>a+r.share,0)||1;
+  const bs=(I.base.car+I.base.train+I.base.coach)||1;
+  const b={car:I.base.car/bs,train:I.base.train/bs,coach:I.base.coach/bs};
+  const shift=on.train?Math.min(I.disc/10*I.resp/100,1):0;
+  const rows=I.regions.map(r=>{
+    const v=I.V*r.share/shareSum;let s;
+    if(r.dist<30){s={car:.3,train:0,coach:0,plane:0,local:.7}}
+    else{const p=r.dist>=400?I.plane:0;s={car:b.car*(1-p),train:b.train*(1-p),coach:b.coach*(1-p),plane:p,local:0};
+      const m=Math.min(shift,s.car);s.car-=m;s.train+=m}
+    const p={};MODES.forEach(k=>p[k]=v*s[k]);return {name:r.name,dist:r.dist,v,p,t:0};
+  });
+  let served=0;
+  if(on.shuttle){
+    const cap=I.coaches*I.days*50*I.coachOcc/100;
+    const mid=rows.filter(r=>r.dist>=30&&r.dist<400);
+    const pool=mid.reduce((a,r)=>a+r.p.car,0);
+    served=Math.min(cap,pool);
+    if(pool>0)mid.forEach(r=>{const x=served*r.p.car/pool;r.p.car-=x;r.p.coach+=x});
+  }
+  const occ=on.carpool&&I.occ<3.5?I.occ+(3.5-I.occ)*I.part/100:I.occ;
+  const mode={},persons={};MODES.forEach(k=>{mode[k]=0;persons[k]=0});
+  let total=0;
+  rows.forEach(r=>{const km=2*r.dist;MODES.forEach(k=>{
+    const g=k==='car'?r.p[k]*km/occ*F.car:r.p[k]*km*F[k];const t=g/1e6;
+    mode[k]+=t;r.t+=t;persons[k]+=r.p[k]});total+=r.t});
+  const cars=persons.car/occ;
+  const cost={train:on.train?persons.train*2*I.trainTicket*I.disc/100:0,shuttle:on.shuttle?I.coaches*I.days*I.coachCost:0,carpool:on.carpool?cars*I.part/100*I.reward:0,green:0};
+  const rev={train:0,shuttle:on.shuttle?served*I.fare:0,carpool:0,green:on.green?I.V*I.adopt/100*I.addon:0};
+  const costSum=Object.values(cost).reduce((a,x)=>a+x,0),revSum=Object.values(rev).reduce((a,x)=>a+x,0);
+  return {rows,mode,persons,total,occ,served,cars,cost,rev,costSum,revSum,net:costSum-revSum};
+}
+
+/* Tabs */
+const TABS=['overview','visitors','measures','business','calculator','method'];
+function show(name){
+  if(!TABS.includes(name))name='overview';
+  TABS.forEach(t=>{$('p-'+t).hidden=t!==name});
+  document.querySelectorAll('.tabs button').forEach(b=>b.setAttribute('aria-selected',b.dataset.tab===name?'true':'false'));
+}
+document.querySelectorAll('.tabs button').forEach(b=>b.addEventListener('click',()=>{location.hash=b.dataset.tab;show(b.dataset.tab)}));
+addEventListener('hashchange',()=>show(location.hash.slice(1)));
+
+let LAST=null;
+function render(){
+  const I=readInputs();
+  const base=calc(I,NONE),sc=calc(I,I.on);
+  const saved=base.total-sc.total,pct=base.total>0?saved/base.total*100:0;
+  const perT=saved>0.0001?sc.net/saved:NaN;
+  LAST={I,base,sc,saved,pct,perT};
+
+  /* visitors tab */
+  const ss=I.regions.reduce((a,r)=>a+r.share,0)||1;
+  I.regions.forEach((r,i)=>$('v'+i).textContent=fmt(I.V*r.share/ss));
+  const raw=I.regions.reduce((a,r)=>a+r.share,0);
+  $('shareWarn').textContent=Math.abs(raw-100)>0.5?'The shares add up to '+fmt(raw,1)+'%, not 100%. The tool scales them to 100%.':'';
+
+  /* KPIs */
+  $('kpis').innerHTML=
+    kpi('Travel emissions today',fmt(base.total)+' t','CO2e, all visitors')+
+    kpi('With chosen measures',fmt(sc.total)+' t','<em class="good">−'+fmt(pct,1)+'%</em>')+
+    kpi('Per visitor',fmt(sc.total*1000/Math.max(I.V,1),1)+' kg','today '+fmt(base.total*1000/Math.max(I.V,1),1)+' kg')+
+    kpi('Net cost of measures',eur(sc.net),sc.net<=0?'<em class="good">pays for itself</em>':'cost minus revenue')+
+    kpi('Cost per tonne saved',isFinite(perT)?eur(perT):'n/a','€ per tonne CO2e');
+
+  /* stacked bars */
+  const max=Math.max(base.total,0.0001);
+  const seg=r=>MODES.map(k=>'<i style="width:'+(r.mode[k]/max*100)+'%;background:var(--c-'+k+')" title="'+LBL[k]+': '+fmt(r.mode[k],1)+' t"></i>').join('');
+  const vals=r=>MODES.filter(k=>r.mode[k]>0.05).map(k=>LBL[k]+' '+fmt(r.mode[k])+' t').join(' · ');
+  $('stack').innerHTML=
+    '<div class="srow"><b>Today</b><div class="sbar" role="img" aria-label="Today '+fmt(base.total)+' tonnes">'+seg(base)+'</div><span class="sval">'+vals(base)+'</span></div>'+
+    '<div class="srow"><b>With measures</b><div class="sbar" role="img" aria-label="With measures '+fmt(sc.total)+' tonnes">'+seg(sc)+'</div><span class="sval">'+vals(sc)+'</span></div>';
+  $('legend').innerHTML=MODES.map(k=>'<span><i style="background:var(--c-'+k+')"></i>'+LBL[k]+'</span>').join('');
+
+  const rmax=Math.max(...base.rows.map(r=>r.t),0.0001);
+  $('regionBars').innerHTML=base.rows.map((r,i)=>{const s=sc.rows[i];
+    return '<div class="rbar"><div class="rtop"><b>'+r.name+'</b><span>'+fmt(r.t)+' t → '+fmt(s.t)+' t</span></div><div class="bars2"><div class="b" style="width:'+Math.max(r.t/rmax*100,1)+'%"></div><div class="b s" style="width:'+Math.max(s.t/rmax*100,1)+'%"></div></div></div>'}).join('');
+
+  const topMode=MODES.slice().sort((a,b)=>base.mode[b]-base.mode[a])[0];
+  const topReg=base.rows.slice().sort((a,b)=>b.t-a.t)[0];
+  const carPeople=base.persons.car/Math.max(I.V,1)*100;
+  $('insight1').textContent=LBL[topMode]+' travel causes '+fmt(base.mode[topMode]/Math.max(base.total,1e-9)*100)+'% of travel emissions today, while '+fmt(carPeople)+'% of visitors come by car.';
+  $('insight2').textContent=topReg.name+' is the biggest source ('+fmt(topReg.t)+' t), so measures there matter most.';
+  $('insight3').textContent=saved>0?'The chosen measures cut '+fmt(saved)+' t of CO2e. The net cost is '+eur(sc.net)+', or '+eur(sc.net/Math.max(I.V,1))+' per visitor ('+fmt(sc.net/Math.max(I.V,1)/Math.max(I.ticket,1)*100,1)+'% of a ticket).':'Turn on a measure in the Measures tab to see the saving.';
+
+  /* measures tab: single-measure results */
+  const single={};
+  ['train','shuttle','carpool','green'].forEach(m=>{const o={...NONE};o[m]=true;const r=calc(I,o);single[m]={saved:base.total-r.total,net:r.net,cost:r.costSum,rev:r.revSum,r}});
+  $('r-train').textContent='Alone: '+fmt(single.train.saved,1)+' t saved · cost '+eur(single.train.cost)+' · about '+fmt(single.train.r.persons.train-base.persons.train)+' more train travellers.';
+  $('r-shuttle').textContent='Alone: '+fmt(single.shuttle.saved,1)+' t saved · '+fmt(single.shuttle.r.served)+' passengers · cost '+eur(single.shuttle.cost)+' · fares '+eur(single.shuttle.rev)+'.';
+  $('r-carpool').textContent='Alone: '+fmt(single.carpool.saved,1)+' t saved · '+fmt(single.carpool.r.occ,2)+' people per car on average · cost '+eur(single.carpool.cost)+'.';
+  $('r-green').textContent='Revenue: '+eur(single.green.rev)+' from '+fmt(I.V*I.adopt/100)+' visitors.';
+  [['train','mTrain'],['shuttle','mShuttle'],['carpool','mCarpool'],['green','mGreen']].forEach(([k,id])=>$('box-'+k).classList.toggle('off',!$(id).checked));
+
+  /* business tab */
+  $('bkpis').innerHTML=
+    kpi('Costs of measures',eur(sc.costSum),'per festival')+
+    kpi('Revenue from measures',eur(sc.revSum),'fares and add-on')+
+    kpi('Net cost',eur(sc.net),'per visitor '+eur(sc.net/Math.max(I.V,1)))+
+    kpi('CO2e saved',fmt(saved)+' t','−'+fmt(pct,1)+'% vs today');
+
+  const NAMES={train:'Train ticket discount',shuttle:'Shuttle coaches',carpool:'Carpool reward'};
+  const ranked=['train','shuttle','carpool'].map(k=>({k,...single[k],per:single[k].saved>0.0001?single[k].net/single[k].saved:Infinity})).sort((a,b)=>a.per-b.per);
+  $('mtable').innerHTML='<thead><tr><th>Measure</th><th class="n">CO2e saved (t)</th><th class="n">Cost</th><th class="n">Revenue</th><th class="n">€ per tonne</th><th>Rank</th></tr></thead><tbody>'+
+    ranked.map((m,i)=>'<tr><td>'+NAMES[m.k]+'</td><td class="n">'+fmt(m.saved,1)+'</td><td class="n">'+eur(m.cost)+'</td><td class="n">'+eur(m.rev)+'</td><td class="n">'+(isFinite(m.per)?eur(m.per):'n/a')+'</td><td><span class="pill '+(i===0?'p-best':'p-mid')+'">'+(i===0?'Best value':'#'+(i+1))+'</span></td></tr>').join('')+
+    '<tr><td>Green ticket add-on</td><td class="n">0</td><td class="n">0 €</td><td class="n">'+eur(single.green.rev)+'</td><td class="n">n/a</td><td><span class="pill p-fund">Funds the others</span></td></tr></tbody>';
+
+  const lines=[['Train ticket discount',sc.cost.train,0,I.on.train],['Shuttle coaches',sc.cost.shuttle,sc.rev.shuttle,I.on.shuttle],['Carpool reward',sc.cost.carpool,0,I.on.carpool],['Green ticket add-on',0,sc.rev.green,I.on.green]].filter(l=>l[3]);
+  $('budget').innerHTML='<thead><tr><th>Measure</th><th class="n">Cost</th><th class="n">Revenue</th><th class="n">Net</th></tr></thead><tbody>'+
+    (lines.length?lines.map(l=>'<tr><td>'+l[0]+'</td><td class="n">'+eur(l[1])+'</td><td class="n">'+eur(l[2])+'</td><td class="n">'+eur(l[1]-l[2])+'</td></tr>').join(''):'<tr><td colspan="4">No measures are turned on.</td></tr>')+
+    '</tbody><tfoot><tr><td>Total</td><td class="n">'+eur(sc.costSum)+'</td><td class="n">'+eur(sc.revSum)+'</td><td class="n">'+eur(sc.net)+'</td></tr></tfoot>';
+  const adopters=I.V*I.adopt/100;
+  const gap=sc.costSum-sc.rev.shuttle;
+  $('breakeven').textContent=adopters>0?('To cover the full net cost with the green add-on, '+fmt(I.adopt)+'% of visitors would need to pay about '+eur(Math.max(gap,0)/adopters).replace(' €','')+' € each. Today the add-on price is '+fmt(I.addon,2)+' €.'):'Set a share of visitors for the green add-on to see the price that would cover the costs.';
+
+  renderCalc();
+}
+function kpi(label,value,sub){return '<div class="kpi"><span>'+label+'</span><strong>'+value+'</strong><span>'+sub+'</span></div>'}
+
+function renderCalc(){
+  const d=num('cDist',0),p=Math.max(Math.round(num('cPeople',1)),1),k=$('cRound').checked?2:1;
+  const m=[{n:p>1?'Car ('+p+' people)':'Car (alone)',key:'car',co2:d*F.car/1000/p,cost:d*num('cCons',0)/100*num('cFuel',0)/p},
+    {n:'Train',key:'train',co2:d*F.train/1000,cost:num('cTrain',0)},{n:'Coach',key:'coach',co2:d*F.coach/1000,cost:num('cBus',0)},
+    {n:'Plane',key:'plane',co2:d*F.plane/1000,cost:num('cPlane',0)}].map(x=>({...x,co2:x.co2*k,cost:x.cost*k})).sort((a,b)=>a.co2-b.co2);
+  const mx=Math.max(...m.map(x=>x.co2),0.0001);
+  $('cRows').innerHTML=m.map(x=>'<div class="row"><div class="rowtop"><b>'+x.n+'</b><span>'+fmt(x.co2,1)+' kg CO2e · '+fmt(x.cost)+' €</span></div><div class="bar" role="img" aria-label="'+x.n+' '+fmt(x.co2,1)+' kg"><i style="width:'+Math.max(x.co2/mx*100,2)+'%;background:var(--c-'+x.key+')"></i></div></div>').join('');
+  const lo=m[0],hi=m[m.length-1],cheap=m.slice().sort((a,b)=>a.cost-b.cost)[0];
+  $('cInsight').textContent=d>0?(lo.n+' has the lowest CO2 ('+fmt(lo.co2,1)+' kg), about '+fmt((1-lo.co2/hi.co2)*100)+'% less than '+hi.n.toLowerCase()+'. The cheapest option is '+cheap.n.toLowerCase()+' ('+fmt(cheap.cost)+' €).'):'Enter a distance to compare the options.';
+}
+
+$('copyBtn').addEventListener('click',async()=>{
+  if(!LAST)return;const {I,base,sc,saved,pct,perT}=LAST;
+  const on=Object.entries(I.on).filter(([k,v])=>v).map(([k])=>({train:'train ticket discount ('+I.disc+'%)',shuttle:'shuttle coaches ('+I.coaches+' per day)',carpool:'carpool reward',green:'green ticket add-on ('+fmt(I.addon,2)+' €)'})[k]).join(', ')||'none';
+  const t='Festival travel plan (prototype, sample values)\n'+
+    'Visitors: '+fmt(I.V)+', festival days: '+I.days+'\n'+
+    'Travel emissions today: '+fmt(base.total)+' t CO2e ('+fmt(base.total*1000/Math.max(I.V,1),1)+' kg per visitor)\n'+
+    'Measures: '+on+'\n'+
+    'With measures: '+fmt(sc.total)+' t CO2e (−'+fmt(pct,1)+'%)\n'+
+    'Costs '+eur(sc.costSum)+', revenue '+eur(sc.revSum)+', net '+eur(sc.net)+'\n'+
+    'Cost per tonne saved: '+(isFinite(perT)?eur(perT):'n/a')+'\n'+
+    'Emission values: HSL (car), Visit Finland 2024 / Travel and Climate (train, coach, plane), Sitra (local).';
+  try{await navigator.clipboard.writeText(t);$('copyMsg').textContent='Copied.'}catch(e){$('copyMsg').textContent='Copy did not work here. Select the text from the tables instead.'}
+});
+
+document.querySelectorAll('input').forEach(e=>{e.addEventListener('input',render);e.addEventListener('change',render)});
+show(location.hash.slice(1));
+render();
+</script>
+
+</body>
+</html>
